@@ -1,6 +1,7 @@
 using System;
 using System.Windows.Forms;
 using System.Drawing;
+using static System.Reflection.Metadata.BlobBuilder;
 namespace FlyHunter
 {
     public partial class Form1 : Form
@@ -9,13 +10,21 @@ namespace FlyHunter
         List<Fly> flies = new List<Fly>();
         List<Fly> bloods = new List<Fly>();
 
-        System.Windows.Forms.Timer gameTimer = new System.Windows.Forms.Timer();
+        System.Windows.Forms.Timer speedTimer = new System.Windows.Forms.Timer();
         System.Windows.Forms.Timer spawnTimer = new System.Windows.Forms.Timer();
 
         Random random = new Random();
 
         Image flyImage;
         Image bloodImage;
+
+
+        Image bomb = Resource1.bomb;
+        Rectangle bombLocation;
+        int bombX;
+        int bombY;
+        int bombSize = 100;
+        bool help = false;
 
         public Form1()
         {
@@ -26,8 +35,8 @@ namespace FlyHunter
             flyImage = Resource1.fly1;
             bloodImage = Resource1.blood1;
 
-            gameTimer.Interval = 30;
-            gameTimer.Tick += (s, e) =>
+            speedTimer.Interval = 30;
+            speedTimer.Tick += (s, e) =>
             {
                 foreach (var fly in flies)
                 {
@@ -41,9 +50,40 @@ namespace FlyHunter
                         fly.dy = -fly.dy;
                 }
 
+
+                if (flies.Count > 25)
+                {
+                    help = true;
+                }
+
+                this.MouseDown += (s, e) =>
+                {
+
+                    if (bombLocation.Contains(e.Location))
+                    {
+                        help = false;
+                        for (int i = 0; i < flies.Count; i++)
+                        {
+                            Fly exploded = flies[i];
+                            bloods.Add(new Fly(bloodImage, exploded.X, exploded.Y, 0, 0));
+                            flies.RemoveAt(i);
+                        }
+                        System.Windows.Forms.Timer bloodTimer = new System.Windows.Forms.Timer();
+                        bloodTimer.Interval = 1500;
+                        bloodTimer.Tick += (s, ev) =>
+                        {
+                            bloods.Clear();
+                            bloodTimer.Stop();
+                        };
+                        bloodTimer.Start();
+
+                    }
+
+                };
+
                 this.Invalidate();
             };
-            gameTimer.Start();
+            speedTimer.Start();
 
             spawnTimer.Interval = 500;
             spawnTimer.Tick += (s, e) => SpawnFly();
@@ -106,8 +146,6 @@ namespace FlyHunter
                     break;
             }
 
-
-
             int dx, dy;
 
             do
@@ -125,6 +163,14 @@ namespace FlyHunter
         {
             base.OnPaint(e);
 
+            if (help)
+            {
+                bombX = (this.ClientSize.Width / 2) - 50;
+                bombY = (this.ClientSize.Height / 2) - 50;
+                e.Graphics.DrawImage(bomb, bombX, bombY, bombSize, bombSize);
+                bombLocation = new Rectangle(bombX, bombY, bombSize, bombSize);
+            }
+
             foreach (var fly in flies)
             {
                 e.Graphics.DrawImage(fly.Image, fly.X, fly.Y, fly.Size, fly.Size);
@@ -141,6 +187,11 @@ namespace FlyHunter
             this.Close();
             this.Dispose();
             Environment.Exit(0);
+
+        }
+
+        private void Form1_Load(object sender, EventArgs e)
+        {
 
         }
     }
